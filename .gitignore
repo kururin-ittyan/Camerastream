@@ -1,0 +1,14 @@
+# Build artifacts
+*.o
+*.a
+*.elf
+*.hex
+*.bin
+build/
+.cache/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*~

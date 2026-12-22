@@ -1,0 +1,77 @@
+Camerastream
+Copyright (c) kururin-ittyan
+
+This product includes software developed by Espressif Systems
+(Shanghai) CO LTD (https://www.espressif.com/), licensed under the
+Apache License, Version 2.0.
+
+Third-party components:
+
+1. OV5647 MIPI CSI-2 mode register tables and the AE target /
+   banding filter procedures in src/CamerastreamOv5647Modes.h are
+   derived from the esp_cam_sensor OV5647 driver in
+   espressif/esp-video-components
+   (commit b539ccf5fa5e2add99dc13c5ae30372b4c502172):
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_settings.h
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_mipi_2lane_24Minput_800x640_raw8_50fps.h
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_mipi_2lane_24Minput_800x800_raw8_50fps.h
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_mipi_2lane_24Minput_800x1280_raw8_50fps.h
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_mipi_2lane_24Minput_1280x960_raw10_45fps.h
+     esp_cam_sensor/sensors/ov5647/private_include/ov5647_mipi_2lane_24Minput_1920x1080_raw10_30fps.h
+     esp_cam_sensor/sensors/ov5647/ov5647.c
+   SPDX-FileCopyrightText: 2024-2026 Espressif Systems (Shanghai) CO LTD
+   SPDX-License-Identifier: Apache-2.0
+
+   Modifications made by Camerastream: renamed the register entry
+   type to camerastream::RegEntry, evaluated constant expressions
+   and macros to numeric values, kept the delay/end sentinels as
+   numeric values 0xeeee / 0xffff, placed the tables in PROGMEM on
+   AVR with pgm_read accessors, converted the procedures to C++
+   templates following Camerastream state semantics, and added
+   division-by-zero guards in the banding filter calculation.
+
+   The full text of the Apache License, Version 2.0 is in
+   THIRD_PARTY_LICENSES/Apache-2.0.txt. Only
+   src/CamerastreamOv5647Modes.h is covered by that license; the
+   rest of Camerastream is covered by the license in LICENSE.
+
+2. OV2640 DVP mode register tables and the set_format /
+   set_outsize / set_jpeg_quality procedures in
+   src/CamerastreamOv2640Modes.h are derived from the
+   esp_cam_sensor OV2640 driver in espressif/esp-video-components
+   (commit 3b68e4b):
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_settings.h
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_dvp_8bit_20Minput_320x240_jpeg_50fps.h
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_dvp_8bit_20Minput_320x240_yuv422_yuyv_25fps.h
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_dvp_8bit_20Minput_240x240_rgb565_le_25fps.h
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_dvp_8bit_20Minput_640x480_rgb565_le_6fps.h
+     esp_cam_sensor/sensors/ov2640/private_include/ov2640_regs.h
+     esp_cam_sensor/sensors/ov2640/ov2640.c
+     esp_cam_sensor/sensors/ov2640/include/ov2640.h
+     esp_cam_sensor/sensors/ov2640/include/ov2640_types.h
+   SPDX-FileCopyrightText: 2024-2026 Espressif Systems (Shanghai) CO LTD
+   SPDX-License-Identifier: Apache-2.0
+
+   ov2640_regs.h additionally carries an OpenMV-derived MIT notice
+   (Copyright (c) 2013/2014 Ibrahim Abdelkader). Camerastream
+   evaluates the register-name macros to numeric values and does
+   not carry the macro names over; this notice records the
+   co-existing attribution.
+
+   Modifications made by Camerastream: renamed the register entry
+   type to camerastream::Ov2640RegEntry, mechanically expanded
+   the macro-composed tables (window switch, format tables,
+   init_reglist_*_common) and constant expressions to numeric
+   values (entry sequences verified identical to the upstream
+   tables after macro expansion), kept the delay sentinel as
+   numeric value reg == 0x00 with count-based table ends, wrote
+   bank-switch entries without the upstream de-duplication,
+   placed the tables in PROGMEM on AVR with pgm_read accessors,
+   converted the procedures to C++ templates following
+   Camerastream state semantics, and added an opt-in override
+   for the clock entries (CLKRC / R_DVP_SP).
+
+   The full text of the Apache License, Version 2.0 is in
+   THIRD_PARTY_LICENSES/Apache-2.0.txt. Only
+   src/CamerastreamOv2640Modes.h is covered by that license; the
+   rest of Camerastream is covered by the license in LICENSE.
