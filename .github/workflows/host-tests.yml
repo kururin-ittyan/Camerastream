@@ -1,0 +1,23 @@
+name: Host tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tests/run_host_tests.sh
+
+  host-tests-sanitized:
+    runs-on: ubuntu-latest
+    env:
+      CAMERASTREAM_SANITIZE: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tests/run_host_tests.sh
