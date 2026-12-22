@@ -1,0 +1,67 @@
+name: Compile examples
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Core + mock example on Arduino Nano classic (ATmega328P)
+          - fqbn: arduino:avr:nano
+            core: arduino:avr
+            additional_url: ""
+            example: examples/CameraCoreMockNano
+          # ESP32 DVP example on XIAO ESP32-S3 (Sense, OPI PSRAM)
+          - fqbn: "esp32:esp32:XIAO_ESP32S3:PSRAM=opi"
+            core: esp32:esp32
+            additional_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+            example: examples/CameraEsp32DvpBasic
+
+          # ESP32-P4 CSI example (OV5647 via ESP_Video, PSRAM on)
+          - fqbn: "esp32:esp32:esp32p4:PSRAM=enabled"
+            core: esp32:esp32
+            additional_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+            example: examples/CameraEsp32P4CsiOv5647
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.arduino15/packages
+          key: ${{ runner.os }}-arduino-core-${{ matrix.core }}-${{ hashFiles('.github/workflows/compile-examples.yml') }}
+
+      - name: Install board core
+        env:
+          ADDITIONAL_URL: ${{ matrix.additional_url }}
+          CORE: ${{ matrix.core }}
+        run: |
+          if [ -n "$ADDITIONAL_URL" ]; then
+            arduino-cli core update-index --additional-urls "$ADDITIONAL_URL"
+            arduino-cli core install "$CORE" --additional-urls "$ADDITIONAL_URL"
+          else
+            arduino-cli core update-index
+            arduino-cli core install "$CORE"
+          fi
+
+      - name: Compile example
+        env:
+          FQBN: ${{ matrix.fqbn }}
+          EXAMPLE: ${{ matrix.example }}
+        run: |
+          echo "Compiling $EXAMPLE for $FQBN"
+          arduino-cli compile \
+            --fqbn "$FQBN" \
+            --warnings all \
+            --library "$GITHUB_WORKSPACE" \
+            "$EXAMPLE"
