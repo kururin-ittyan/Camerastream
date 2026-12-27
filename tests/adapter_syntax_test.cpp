@@ -137,6 +137,12 @@ int main() {
         if (cap.begin_frame(d) || g_return_count != rc + 3) {
             printf("dvp jpeg len0 not rejected\n"); return 1;
         }
+        // 割り切れない len (4x2 RGB565 で 21B。stride 推定がずれる)
+        // は fb を返却して失敗 (Issue #1 回帰。EspVideo 側と同一契約)
+        g_fb.buf = padded; g_fb.format = PIXFORMAT_RGB565; g_fb.len = 21;
+        if (cap.begin_frame(d) || g_return_count != rc + 4) {
+            printf("dvp indivisible len accepted\n"); return 1;
+        }
         // 回復可能 (保持していない)
         g_fb.format = PIXFORMAT_RGB565; g_fb.len = 16;
         g_fb.buf = g_pixels;

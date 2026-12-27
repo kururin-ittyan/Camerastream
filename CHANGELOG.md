@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1 (2026-12-28) — DVP アダプタの割り切れない fb 長の拒否 (Issue #1)
+
+- `src/CamerastreamEsp32Dvp.h`: 非 JPEG フレームで
+  `fb_->len % desc.height != 0` の場合 (最終行パディング省略等で
+  stride 推定がずれる構成) に、fb を返却して `begin_frame` が
+  失敗するようした。ESP_Video アダプタ
+  (`src/CamerastreamEspVideo.h`) の既存契約に統一。stride
+  パディング自体の吸収は従来どおり。
+- `tests/adapter_syntax_test.cpp`: 4x2 RGB565 で len=21 の
+  拒否と fb 返却カウントの回帰テストを追加。
+- README 日英に上記契約を明記。
+
+検証: アダプタ構文テスト (モック esp_camera.h / ESP_Video.h)
+通過。実機・実コア examples は未実施 (従来どおり全構成
+実機未検証)。
+
 ## 0.5.0 (2026-12-22) — ESP32-P4 MIPI CSI-2 (RPi Camera v1 / OV5647) 経路
 
 - 調査: Raspberry Pi Camera v1 (OV5647、15ピン CSI FFC) を

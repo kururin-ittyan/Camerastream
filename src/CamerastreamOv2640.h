@@ -1,5 +1,5 @@
 // CamerastreamOv2640.h - OV2640 SCCB 制御バックエンド
-// Version 0.5.0
+// Version 0.5.1
 // 2MP センサー OV2640 の制御面のみ。映像面 (DVP) はボード側
 // レシーバか FIFO モジュール (ArduChip) の仕事で、ここでは扱わない
 // (README、README 参照)。

@@ -1,5 +1,5 @@
 // CamerastreamEspVideo.h - ESP_Video (esp_video) キャプチャアダプタ (opt-in)
-// Version 0.5.0
+// Version 0.5.1
 // opt-in。arduino-esp32 コア同梱の公式 ESP_Video ライブラリ
 // (ESP-IDF esp_video / esp_cam_sensor のラッパー) が dequeue する
 // フレームバッファを、Camerastream の行ストリーム概念へ写像する薄い層。

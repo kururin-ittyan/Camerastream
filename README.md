@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Version **0.5.0**
+Version **0.5.1**
 
 > **実機未検証**: 全構成（Nano/Uno + FIFO モジュール、
 > XIAO ESP32-S3 Sense、ESP32-P4 + OV5647 CSI）とも実機確認は
@@ -134,6 +134,11 @@ uint8_t mean = sink.stats.mean();
   YUV422_YUYV、JPEG 素通しに対応し、RAW10 は未対応として弾く
   （統計には ISP 変換形式を使う）。モジュールは XCLK 内蔵
   （純正 v1 は 25MHz）で、表の 24MHz 前提との差は実機判定項目。
+- ESP32 DVP アダプタ（`CamerastreamEsp32Dvp.h`、opt-in）と
+  ESP_Video アダプタは、非 JPEG フレームのバイト長が高さで
+  割り切れない場合（最終行パディング省略等で stride を
+  推定できない構成）は fb / バッファを返却して
+  `begin_frame` が失敗する。stride パディング自体は吸収する。
 - レジスタ表の番兵規約: OV5647 は `reg == 0xeeee` が `value` ms
   の遅延、`reg == 0xffff` が終端。OV2640 は出典どおり
   `reg == 0x00` が `value` ms の遅延で、終端番兵は無く件数管理。
@@ -155,7 +160,7 @@ Wiki に基づく。
 PSRAM の有効化（OPI PSRAM）が必須。フレームバッファは
 `CAMERA_FB_IN_PSRAM` に置く。
 
-## 検証状況（層を分けて、0.5.0 時点）
+## 検証状況（層を分けて、0.5.1 時点）
 
 - ①ホスト: **3372 checks 全通過**（ROI/ダウンサンプル/変換既知値、
   しきい値、ヒストグラム、平均輝度、差分、フレームサイズと

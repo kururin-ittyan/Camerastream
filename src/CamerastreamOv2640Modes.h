@@ -1,5 +1,5 @@
 // CamerastreamOv2640Modes.h - OV2640 DVP モード初期化表 (opt-in)
-// Version 0.5.0
+// Version 0.5.1
 //
 // 本ファイルのレジスタ表と適用手順は Espressif esp_cam_sensor
 // ドライバ由来で、Apache License 2.0 のもとで配布される。
