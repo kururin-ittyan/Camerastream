@@ -1,5 +1,5 @@
 // CamerastreamOv5647Modes.h - OV5647 MIPI CSI-2 モード初期化表 (opt-in)
-// Version 0.5.0
+// Version 0.5.1
 //
 // 本ファイルのレジスタ表と AE target / banding filter 手順は
 // Espressif esp_cam_sensor ドライバ由来で、Apache License 2.0 の

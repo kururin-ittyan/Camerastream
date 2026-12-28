@@ -1,5 +1,5 @@
 // CamerastreamEsp32Dvp.h - ESP32 系 DVP キャプチャアダプタ (opt-in)
-// Version 0.5.0
+// Version 0.5.1
 // opt-in。esp32-camera (ESP32 / S2 / S3 の DVP 専用ドライバ) の
 // camera_fb_t を Camerastream の行ストリーム概念へ写像する薄い層。
 //
@@ -72,8 +72,11 @@ public:
             }
         } else {
             // 短い fb を黙って受けない (行バッファ残留値を返さない)。
-            // stride パディングは read_row で吸収する。
-            if (!desc.valid() ||
+            // stride パディングは read_row で吸収する。ただし len が
+            // height で割り切れない構成 (最終行パディング省略等) では
+            // stride 推定がずれるため受け付けない
+            // (CamerastreamEspVideo.h 側と同一契約)。
+            if (!desc.valid() || fb_->len % desc.height != 0 ||
                 fb_->len / desc.height < desc.row_bytes()) {
                 end_frame();
                 return false;

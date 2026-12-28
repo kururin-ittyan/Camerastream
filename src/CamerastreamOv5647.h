@@ -1,5 +1,5 @@
 // CamerastreamOv5647.h - OV5647 SCCB 制御バックエンド
-// Version 0.5.0
+// Version 0.5.1
 // 5MP センサー OV5647 の制御面のみ。映像面 (MIPI CSI-2 / DVP) は
 // ボード側レシーバの仕事で、ここでは扱わない (FEASIBILITY.md 参照)。
 //

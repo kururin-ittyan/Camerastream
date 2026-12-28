@@ -9,7 +9,7 @@
 // 確認も兼ねる)。
 // OV2640 モード表もモック SCCB へ適用する (XCLK 20MHz 前提の表。
 // 実センサーへの適用ではない)。
-// Version 0.5.0
+// Version 0.5.1
 // ビルド例 (リポジトリルートから):
 //   arduino-cli compile --fqbn arduino:avr:nano
 //     --library "$PWD" examples/CameraCoreMockNano

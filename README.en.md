@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-Version **0.5.0**
+Version **0.5.1**
 
 > **Hardware verification pending**: no configuration
 > (Nano/Uno + FIFO module, XIAO ESP32-S3 Sense,
@@ -138,6 +138,12 @@ uint8_t mean = sink.stats.mean();
   The module has an internal XCLK (25MHz on the genuine v1);
   the difference from the tables' 24MHz assumption is a
   hardware-check item.
+- The ESP32 DVP adapter (`CamerastreamEsp32Dvp.h`, opt-in) and
+  the ESP_Video adapter reject a non-JPEG frame whose byte
+  length is not divisible by its height (a layout, such as
+  omitted final-row padding, where the stride cannot be
+  inferred): the frame buffer is returned and `begin_frame`
+  fails. Stride padding itself is absorbed.
 - Register-table sentinels: OV5647 uses `reg == 0xeeee` for a
   `value` ms delay and `reg == 0xffff` as terminator.
   OV2640 keeps the upstream `reg == 0x00` delay sentinel with
@@ -161,7 +167,7 @@ Seeed Studio official Wiki.
 OPI PSRAM must be enabled; the frame buffer lives in PSRAM
 (`CAMERA_FB_IN_PSRAM`).
 
-## Verification status (by layer, as of 0.5.0)
+## Verification status (by layer, as of 0.5.1)
 
 - Host: **3372 checks, all passing** (ROI/downsampling/
   conversion known values, threshold, histogram, mean,

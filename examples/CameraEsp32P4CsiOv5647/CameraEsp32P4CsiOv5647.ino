@@ -1,5 +1,5 @@
 // Camerastream ESP32-P4 MIPI CSI-2 基本スケッチ (OV5647 向け)
-// Version 0.5.0
+// Version 0.5.1
 //
 // 対象: ESP32-P4 ボード (15ピン 1.0mm CSI FFC コネクタ付き) +
 // Raspberry Pi Camera v1 (OV5647) 等の MIPI CSI-2 2lane モジュール。

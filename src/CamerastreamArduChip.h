@@ -1,5 +1,5 @@
 // CamerastreamArduChip.h - ArduChip FIFO モジュール制御バックエンド
-// Version 0.5.0 (opt-in)
+// Version 0.5.1 (opt-in)
 // ArduCAM-Mini 系 (Mini-2MP = OV2640、Mini-5MP Plus =
 // OV5642 / OV5640) の ArduChip を SPI で制御し、フレーム FIFO から
 // 行単位・チャンク単位で読み出す層。設計は README。
