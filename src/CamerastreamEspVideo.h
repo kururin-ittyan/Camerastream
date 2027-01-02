@@ -1,5 +1,5 @@
 // CamerastreamEspVideo.h - ESP_Video (esp_video) キャプチャアダプタ (opt-in)
-// Version 0.5.1
+// Version 0.5.2
 // opt-in。arduino-esp32 コア同梱の公式 ESP_Video ライブラリ
 // (ESP-IDF esp_video / esp_cam_sensor のラッパー) が dequeue する
 // フレームバッファを、Camerastream の行ストリーム概念へ写像する薄い層。
@@ -13,12 +13,12 @@
 // CamerastreamOv5647Modes.h の表を同じセンサーへ二重に適用してはいけない
 // (SCCB マスタが競合し、モード設定も上書きし合う)。同梱表は
 // SCCB 制御だけを自前で行う構成・検証用として残す。
-// 詳細は README 参照。
+// 詳細は docs/RPI_OV5647_ARDUINO.md 参照。
 //
 // 形式の扱い:
 // - RGB565 / YUV422_YUYV / GRAY8 / RAW8 は行ストリーム統計にそのまま使える。
 //   RGB565 のバイト順はリトルエンディアン想定 (コアの前提)。
-//   ISP 出力の実バイト順は実機で要確認 (docs 参照)。
+//   ISP 出力の実バイト順は実機で要確認 (docs/RPI_OV5647_ARDUINO.md 参照)。
 // - RAW10 はパック形式でコアの row_bytes() が 0 になるため、
 //   このアダプタでは受け付けない (begin_frame が false)。
 //   統計には ISP で RGB565 / GRAY8 へ変換した形式を使うこと。
@@ -64,12 +64,19 @@ inline PixelFormat esp_video_format_to_stream(esp_video_format_t f,
 // 1フレームを dequeue し、行単位で供給するキャプチャ型。
 // フレームバッファ自体は PSRAM 上のドライバ所有で、Camerastream 側は
 // 行バッファと統計だけを持つ。end_frame() でバッファをドライバへ返す。
+// begin_frame が false の場合はバッファを返却済み (保持しない)。
+// 前フレーム保持中に呼んだ場合も、前フレームを返却してから
+// false を返す (失敗時は解放済み、というコア契約に統一)。
+// 次フレームが欲しい場合はもう一度 begin_frame を呼ぶこと。
 class EspVideoCapture {
 public:
     explicit EspVideoCapture(ESPVideoCaptureDevClass &dev) : dev_(dev) {}
 
     bool begin_frame(FrameDesc &desc) {
-        if (buffer_.valid()) return false;  // 前フレーム未解放
+        if (buffer_.valid()) {  // 前フレーム保持中: 解放して失敗
+            end_frame();
+            return false;
+        }
         buffer_ = dev_.captureBuffer();
         if (!buffer_.valid() || !buffer_.data()) {
             end_frame();
