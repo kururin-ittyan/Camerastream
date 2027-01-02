@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-Version **0.5.1**
+Version **0.5.2**
 
 > **Hardware verification pending**: no configuration
 > (Nano/Uno + FIFO module, XIAO ESP32-S3 Sense,
@@ -57,7 +57,7 @@ configuration.
 | `tests/adapter_syntax_test.cpp` | Mock syntax check for the ESP32 adapters |
 | `examples/CameraCoreMockNano/` | Nano core + mock example (includes OV5647/OV2640 table and ArduChip FIFO mock application) |
 | `examples/CameraEsp32DvpBasic/` | ESP32 DVP example calling `esp_camera_init()` with the real XIAO ESP32-S3 Sense pinout (QVGA RGB565) |
-| `examples/CameraEsp32P4CsiOv5647/` | ESP32-P4 + ESP_Video MIPI CSI-2 (OV5647) example, ISP RGB565 row statistics (not in CI) |
+| `examples/CameraEsp32P4CsiOv5647/` | ESP32-P4 + ESP_Video MIPI CSI-2 (OV5647) example, ISP RGB565 row statistics (in the public repository CI; not in the development repository CI) |
 
 ## API highlights
 
@@ -126,7 +126,9 @@ uint8_t mean = sink.stats.mean();
   Generation differences (FIFO capacity, leading dummy byte,
   multi-capture/rewind/low-power) are compile-time Traits;
   bits that still need hardware confirmation are replaceable
-  constants. `make_arduchip_capture(...)` connects it to
+  constants (a non-zero VSYNC polarity mask in Traits is
+  actually applied to the TIM register by `begin()`; the
+  default mask 0 leaves it untouched). `make_arduchip_capture(...)` connects it to
   `Camera`. For JPEG, the final chunk's real byte count is
   available via `last_chunk_bytes()` inside the sink and
   after `capture_to` returns.
@@ -143,7 +145,9 @@ uint8_t mean = sink.stats.mean();
   length is not divisible by its height (a layout, such as
   omitted final-row padding, where the stride cannot be
   inferred): the frame buffer is returned and `begin_frame`
-  fails. Stride padding itself is absorbed.
+  fails. Stride padding itself is absorbed. Calling
+  `begin_frame` while a previous frame is held also returns
+  that frame and fails (failure always means released).
 - Register-table sentinels: OV5647 uses `reg == 0xeeee` for a
   `value` ms delay and `reg == 0xffff` as terminator.
   OV2640 keeps the upstream `reg == 0x00` delay sentinel with
@@ -167,9 +171,12 @@ Seeed Studio official Wiki.
 OPI PSRAM must be enabled; the frame buffer lives in PSRAM
 (`CAMERA_FB_IN_PSRAM`).
 
-## Verification status (by layer, as of 0.5.1)
+## Verification status (by layer, as of 0.5.2)
 
-- Host: **3372 checks, all passing** (ROI/downsampling/
+The host check count is measured at 0.5.2. The Flash / RAM
+figures below are from 0.5.0 and were not re-measured at 0.5.2.
+
+- Host: **3430 checks, all passing** (ROI/downsampling/
   conversion known values, threshold, histogram, mean,
   difference, frame-size and RAM checks, OV5647/OV2640 ID
   checks and write sequences for all bundled modes, sentinel
@@ -204,12 +211,15 @@ OPI PSRAM must be enabled; the frame buffer lives in PSRAM
   linking only. The P4 prebuilt libs in core 4.0.0 have the
   OV5647 driver enabled (`CONFIG_CAMERA_OV5647`, default
   RAW8 800x800 50fps, MIPI CSI device and ISP enabled).
-  The P4 example is not in CI (board/PSRAM settings are
-  board-dependent).
+  The P4 example is in the public repository CI (not in the
+  development repository CI; board definition fixed to the
+  generic esp32p4 with PSRAM enabled).
 - Hardware: **not yet tested** (all configurations)
 
 CI runs the host tests (plain + sanitizers) and the Nano /
-XIAO ESP32-S3 example compiles.
+XIAO ESP32-S3 example compiles. The public repository CI also
+compiles the P4 example (the development repository CI does
+not).
 
 ## Non-goals
 

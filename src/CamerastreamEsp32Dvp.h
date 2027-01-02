@@ -1,5 +1,5 @@
 // CamerastreamEsp32Dvp.h - ESP32 系 DVP キャプチャアダプタ (opt-in)
-// Version 0.5.1
+// Version 0.5.2
 // opt-in。esp32-camera (ESP32 / S2 / S3 の DVP 専用ドライバ) の
 // camera_fb_t を Camerastream の行ストリーム概念へ写像する薄い層。
 //
@@ -12,7 +12,7 @@
 //   前提で、fb の取得/行供給/返却だけを担う。
 // - MIPI CSI-2 (ESP32-P4) は esp32-camera では扱えない。
 //   公式 ESP_Video 経由のアダプタ CamerastreamEspVideo.h を使うこと
-//   (README 参照)。
+//   (docs/RPI_OV5647_ARDUINO.md 参照)。
 #ifndef CAMERASTREAM_ESP32_DVP_H
 #define CAMERASTREAM_ESP32_DVP_H
 
@@ -45,12 +45,18 @@ inline PixelFormat esp32_pixformat_to_stream(pixformat_t f, bool &ok) {
 // esp32-camera の fb を行ストリームとして供給するキャプチャ型。
 // JPEG の場合は fb 全体を1チャンクとして1行で渡す (素通し)。
 // begin_frame が false の場合は fb を返却済み (保持しない)。
+// 前フレーム保持中に呼んだ場合も、前フレームを返却してから
+// false を返す (失敗時は解放済み、というコア契約に統一)。
+// 次フレームが欲しい場合はもう一度 begin_frame を呼ぶこと。
 class Esp32DvpCapture {
 public:
     Esp32DvpCapture() : fb_(0), desc_(), stride_(0) {}
 
     bool begin_frame(FrameDesc &desc) {
-        if (fb_) return false;  // 前フレーム未解放
+        if (fb_) {  // 前フレーム保持中: 解放して失敗 (契約統一)
+            end_frame();
+            return false;
+        }
         fb_ = esp_camera_fb_get();
         if (!fb_) return false;
         bool ok = false;

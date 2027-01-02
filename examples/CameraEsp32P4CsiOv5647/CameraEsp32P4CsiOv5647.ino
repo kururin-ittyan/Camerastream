@@ -1,5 +1,5 @@
 // Camerastream ESP32-P4 MIPI CSI-2 基本スケッチ (OV5647 向け)
-// Version 0.5.1
+// Version 0.5.2
 //
 // 対象: ESP32-P4 ボード (15ピン 1.0mm CSI FFC コネクタ付き) +
 // Raspberry Pi Camera v1 (OV5647) 等の MIPI CSI-2 2lane モジュール。
@@ -13,7 +13,7 @@
 // OV5647 ドライバが行う。CamerastreamOv5647Modes.h の表を
 // 同じセンサーへ二重適用しないこと (SCCB 競合)。
 // 詳細・配線・ケーブル向き・XCLK 25MHz/24MHz 問題は
-// README を必ず読むこと。
+// docs/RPI_OV5647_ARDUINO.md を必ず読むこと。
 //
 // 前提:
 // - ESP32 core 4.0.0 (ESP_Video 同梱、P4 向け prebuilt libs で
@@ -23,7 +23,7 @@
 // - SCCB ピンは ESP32-P4-Function-EV-Board V1.5 の公式例に合わせ
 //   SDA=GPIO7 / SCL=GPIO8。ボードにより異なるので要確認。
 // - ESP32-P4-Function-EV-Board では RPi カメラ用に
-//   接点面が逆の FFC ケーブルが要る (BSP 例の注記。docs 参照)。
+//   接点面が逆の FFC ケーブルが要る (BSP 例の注記。docs/RPI_OV5647_ARDUINO.md 参照)。
 //
 // ビルド例 (リポジトリルートから):
 //   arduino-cli compile --fqbn "esp32:esp32:esp32p4:PSRAM=enabled"
@@ -32,8 +32,8 @@
 //
 // 検証範囲: ESP32 core 4.0.0 / esp32p4 で実コンパイル確認済み
 // (構文・リンクまで)。実機未実施。
-// CI 対象外 (P4 ボード定義・PSRAM 設定がボード依存のため。
-// ローカル実コンパイルで確認する)。
+// 公開リポジトリの CI 対象 (開発リポジトリの CI では対象外。
+// ボード定義は esp32p4 汎用 + PSRAM 有効で固定している)。
 #include <ESP_Video.h>
 
 #include "Camerastream.h"
@@ -52,7 +52,7 @@ using namespace camerastream;
 // CAM_IO0 (FFC pin 11、モジュール電源イネーブル) をボードが
 // GPIO で駆動する構成なら、その GPIO 番号をここに入れる。
 // ボード側で 3.3V に固定されている構成では -1 のまま。
-// どちらかはボード回路図で要確認 (README)。
+// どちらかはボード回路図で要確認 (docs/RPI_OV5647_ARDUINO.md)。
 #define CAM_IO0_PIN       -1
 
 static ESPVideoClass video;
@@ -69,7 +69,7 @@ static bool init_camera() {
 #if CAM_IO0_PIN >= 0
     pinMode(CAM_IO0_PIN, OUTPUT);
     digitalWrite(CAM_IO0_PIN, HIGH);  // モジュール電源イネーブル
-    delay(20);  // 電源投入後 SCCB アクセス可能になるまで (docs 参照)
+    delay(20);  // 電源投入後 SCCB アクセス可能になるまで (docs/RPI_OV5647_ARDUINO.md 参照)
 #endif
     ESPVideoCamConfigClass cam_config;
     cam_config.begin(CAM_SCCB_I2C_PORT, CAM_SCCB_SCL_PIN,

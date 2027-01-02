@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.2 (2026-12-28) — 再 begin 失敗後の ID 照合迂回ほか Issue #3〜#6 修正
+
+- Issue #3: OV5647 / OV2640 / ArduChip で、一度 `begin()` 成功後に
+  ID 変化・疎通不良・輸送不良で再 `begin()` して失敗しても
+  `begun` / Idle が残り、`clear()` だけで ID 再照合を迂回して
+  設定書き込み・モード適用・キャプチャ開始が通っていた。再
+  `begin()` の失敗時（fail 中の呼び出し含む）に `begun` を落とし
+  （ArduChip は `NotBegun` へ）、`clear()` -> `begin()` 成功を
+  通らない限り設定書き込みを止めるようにした。OV5647 は
+  `streaming` も落とす。フレーム保持中の ArduChip `begin()`
+  呼び出しは従来どおり `Capture` 失敗で、回復は
+  `clear()` -> `flush()`。
+- Issue #4: `Esp32DvpCapture` / `EspVideoCapture` で前フレーム
+  保持中に `begin_frame` を呼ぶと、前フレームを保持したまま
+  失敗し「失敗時は解放済み」契約と矛盾していた。前フレームを
+  返却してから失敗するよう統一した（次フレームは再度
+  `begin_frame` を呼ぶ）。
+- Issue #5: ArduChip Traits の `kVsyncPolarityMask` /
+  `kVsyncPolarityValue` が未使用で、差し替えても無言で無効
+  だった。マスクが非 0 の場合に `begin()` が TEST1 疎通確認後に
+  TIM レジスタの該当ビットへ適用するようした（他ビット保持、
+  Value のマスク外ビットは無視。既定マスク 0 では従来どおり
+  TIM に触らない）。
+- Issue #6: P4 例の CI 対象可否の記述を実態に合わせた（公開
+  リポジトリの CI 対象、開発リポジトリの CI では対象外。
+  README 日英・P4 例・`docs/RPI_OV5647_ARDUINO.md`）。参照先の
+  ない文書名参照を `docs/FEASIBILITY.md` /
+  `docs/RPI_OV5647_ARDUINO.md` へ直した。
+- 回帰テスト追加: ホスト 3372 -> 3430 checks（再 begin 失敗後の
+  迂回不可と回復、VSYNC 極性の適用・既定無効・適用失敗）、
+  アダプタ構文テスト（保持中 `begin_frame` の解放と再試行）。
+- README 日英の検証状況を 0.5.2 時点へ更新（ホスト checks は
+  実測、Flash / RAM 実測値は 0.5.0 時点のままである旨を明記）。
+
+検証: ホスト 3430 checks 全通過（通常 + ASan/UBSan）、
+アダプタ構文テスト通過。実機・実コア examples は未実施
+（従来どおり全構成実機未検証）。
+
 ## 0.5.1 (2026-12-28) — DVP アダプタの割り切れない fb 長の拒否 (Issue #1)
 
 - `src/CamerastreamEsp32Dvp.h`: 非 JPEG フレームで
@@ -21,7 +59,7 @@
 - 調査: Raspberry Pi Camera v1 (OV5647、15ピン CSI FFC) を
   Arduino で使う経路を比較し、第一候補を ESP32-P4
   (15ピン 1.0mm CSI コネクタ) + arduino-esp32 コア同梱の
-  公式 ESP_Video ライブラリに確定 (README の配線・検証節)。
+  公式 ESP_Video ライブラリに確定 (`docs/RPI_OV5647_ARDUINO.md`)。
   Arduino 純正系は Portenta/GIGA/Nicla が CSI 受信 HW 無し、
   UNO Q は Linux 側のみ・OV5647 未対応。CSI→DVP 変換の
   既製品アダプタは無し。モジュールは XCLK 内蔵
@@ -110,7 +148,7 @@ RAW10 アンパック、OV5642 / OV5640 側の表。
   QVGA RGB565 の完成表は出典に無いため同梱せず、240x240 表で代替。
 - 例 `CameraCoreMockNano` に OV2640 240x240 RGB565 表の
   モック適用を追加（CI の Nano 実コンパイル対象）。
-- 方針文書 README の配線・検証節
+- 方針文書 `docs/OV2640_INIT_TABLE.md` を実装済み状態へ更新
   （実機未確認、方針との差分を追記）。
 
 検証: ホスト 3322 checks 全通過（通常＋ASan/UBSan）、
@@ -149,7 +187,7 @@ OV5642 / OV5640 側の表、ESP32-P4 実コンパイル。
   バースト保持、トランザクション境界管理）。
 - 例 `CameraCoreMockNano` に ArduChip モック SPI での
   1フレーム行統計を追加（CI の Nano 実コンパイル対象）。
-- 設計文書 README の配線・検証節
+- 設計文書 `docs/FIFO_BACKEND.md` を実装済み状態へ更新
   （実機未確認、設計との差分を追記）。
 
 未検証: 実機全般（ArduChip 実物での疎通・キャプチャ・

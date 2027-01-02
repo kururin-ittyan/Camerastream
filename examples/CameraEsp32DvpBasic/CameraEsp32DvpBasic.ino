@@ -1,5 +1,5 @@
 // Camerastream ESP32 DVP 基本スケッチ (XIAO ESP32-S3 Sense 向け)
-// Version 0.5.1
+// Version 0.5.2
 //
 // 対象: Seeed Studio XIAO ESP32-S3 Sense (OV2640 同梱、PSRAM 有効化必須)。
 // esp32-camera で QVGA RGB565 を取得し、Camerastream の行ストリームで
@@ -19,7 +19,7 @@
 //
 // 検証範囲: ESP32 core 4.0.0 で実コンパイル確認済み。実機未実施。
 // MIPI CSI-2 (ESP32-P4) は対象外 (esp-video / esp_cam_sensor 前提、
-// README 参照)。
+// docs/FEASIBILITY.md 参照)。
 #include "Camerastream.h"
 #include "CamerastreamEsp32Dvp.h"
 

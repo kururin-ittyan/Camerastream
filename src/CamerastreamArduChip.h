@@ -1,8 +1,8 @@
 // CamerastreamArduChip.h - ArduChip FIFO モジュール制御バックエンド
-// Version 0.5.1 (opt-in)
+// Version 0.5.2 (opt-in)
 // ArduCAM-Mini 系 (Mini-2MP = OV2640、Mini-5MP Plus =
 // OV5642 / OV5640) の ArduChip を SPI で制御し、フレーム FIFO から
-// 行単位・チャンク単位で読み出す層。設計は README。
+// 行単位・チャンク単位で読み出す層。設計は docs/FIFO_BACKEND.md。
 //
 // 層分離: 本ヘッダはセンサー初期化表を持たない。解像度・形式
 // (JPEG / RGB565 / YUV422 等) の設定は SCCB 側 (センサーバック
@@ -42,7 +42,7 @@
 namespace camerastream {
 
 // モジュール世代差を受ける Traits。容量・ダミー有無の既定値は
-// 公称値であり要実機確認 (README 2.3 / 8節)。
+// 公称値であり要実機確認 (docs/FIFO_BACKEND.md 2.3 / 8節)。
 struct ArduChipMini2MpTraits {
     static const uint32_t kFifoCapacity = 384UL * 1024;
     static const bool kBurstDummyByte = true;   // 先頭ダミーあり
@@ -58,7 +58,9 @@ struct ArduChipMini2MpTraits {
     static const uint8_t kLdoEnableBit = 0x04;
     static const uint8_t kSensorPowerDirMask = 0x00;
     // TIM レジスタの VSYNC 極性ビットは値未確認のため既定では
-    // 触らない (マスク 0)。確認後に Traits で差し替えること。
+    // 触らない (マスク 0)。マスクを非 0 に差し替えると begin() が
+    // TEST1 疎通確認の後に TIM の該当ビットへ Value を適用する
+    // (他ビットは保持、Value のマスク外ビットは無視)。
     static const uint8_t kVsyncPolarityMask = 0x00;
     static const uint8_t kVsyncPolarityValue = 0x00;
 };
@@ -76,7 +78,9 @@ struct ArduChipMini5MpPlusTraits {
     static const uint8_t kSensorPwdnBit = 0x02;
     static const uint8_t kLdoEnableBit = 0x04;
     static const uint8_t kSensorPowerDirMask = 0x00;  // 要実機確認
-    static const uint8_t kVsyncPolarityMask = 0x00;   // 要実機確認
+    // VSYNC 極性: 既定マスク 0 = 触らない。非 0 なら begin() で
+    // TIM へ適用する (Mini2MpTraits の注記参照)。要実機確認。
+    static const uint8_t kVsyncPolarityMask = 0x00;
     static const uint8_t kVsyncPolarityValue = 0x00;
 };
 
@@ -104,7 +108,7 @@ public:
     static const uint8_t kRegFifoSize1 = 0x42;
     static const uint8_t kRegFifoSize2 = 0x43;
     static const uint8_t kRegFifoSize3 = 0x44;
-    // ビット定義 (確認済み分のみ。README 2.2)
+    // ビット定義 (確認済み分のみ。docs/FIFO_BACKEND.md 2.2)
     static const uint8_t kFifoFlagClear = 0x01;
     static const uint8_t kFifoCaptureStart = 0x02;
     static const uint8_t kFifoReadPtrReset = 0x10;
@@ -144,12 +148,21 @@ public:
     // TEST1 へ既知パターンを書いて読み戻す疎通確認。
     // 不一致は IdentityMismatch で、以降は書かない (sticky)。
     // 未初期化時と Idle でのみ可 (再確認にも使える)。
+    // Idle での再 begin が失敗したら NotBegun へ落とす。clear()
+    // だけで疎通再確認を迂回して設定書き込み・キャプチャ開始に
+    // 進めないようにするためで、回復は clear() -> begin() 成功が
+    // 必須 (フレーム保持中の begin 呼び出しは従来どおり Capture
+    // 失敗で、回復は clear() -> flush())。
+    // Traits の VSYNC 極性マスクが非 0 なら、疎通確認後に TIM の
+    // 該当ビットへ適用する (既定マスク 0 では TIM に触らない)。
     bool begin() {
-        if (fail()) return false;
         if (phase_ != ArduChipPhase::NotBegun &&
             phase_ != ArduChipPhase::Idle) {
+            if (fail()) return false;
             return set_fail(Error::Capture);
         }
+        phase_ = ArduChipPhase::NotBegun;
+        if (fail()) return false;
         if (!spi_.writeReg(kRegTest1, kTestPattern)) {
             return set_fail(Error::Transport);
         }
@@ -159,6 +172,11 @@ public:
         }
         if (value != kTestPattern) {
             return set_fail(Error::IdentityMismatch);
+        }
+        if (Traits::kVsyncPolarityMask != 0 &&
+            !modify_reg(kRegTim, Traits::kVsyncPolarityMask,
+                        Traits::kVsyncPolarityValue)) {
+            return false;  // modify_reg が Transport で fail 済み
         }
         phase_ = ArduChipPhase::Idle;
         fifo_length_ = 0;

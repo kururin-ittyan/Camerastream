@@ -1,5 +1,5 @@
 // CamerastreamOv2640Modes.h - OV2640 DVP モード初期化表 (opt-in)
-// Version 0.5.1
+// Version 0.5.2
 //
 // 本ファイルのレジスタ表と適用手順は Espressif esp_cam_sensor
 // ドライバ由来で、Apache License 2.0 のもとで配布される。
@@ -14,7 +14,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // 出典: espressif/esp-video-components
-//   commit 3b68e4b (README 調査時点)
+//   commit 3b68e4b (docs/OV2640_INIT_TABLE.md 調査時点)
 //   esp_cam_sensor/sensors/ov2640/private_include/
 //     ov2640_settings.h (共通初期化表 ov2640_settings_cif、
 //       形式表・窓切替・init_reglist_*_common マクロ)
@@ -56,7 +56,7 @@
 // こと (値は勝手に変えていない)。
 // JPEG 表は IMAGE_MODE に HREF_VSYNC ビットを含む。ArduChip が
 // VSYNC / HREF のどちらでフレーム境界を取るかとの整合は
-// 実機確認項目 (README 参照)。
+// 実機確認項目 (docs/FIFO_BACKEND.md 参照)。
 // 実機未検証: 表の正しさは出典ドライバの実績に依るもので、
 // 本ライブラリでの実機確認はまだ行っていない。
 #ifndef CAMERASTREAM_OV2640_MODES_H

@@ -1,5 +1,5 @@
 // Camerastream.h - Stream シリーズ カメラ行ストリーム処理コア
-// Version 0.5.1
+// Version 0.5.2
 // カメラ (DVP / MIPI CSI-2) を統一的に扱うベース層のコア。
 // C++11 ヘッダオンリー。コアは Arduino / 特定ドライバ非依存。
 // 6原則: Low RAM / Low CPU / High Speed / High Quality / Low Storage /
@@ -49,7 +49,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#define CAMERASTREAM_VERSION "0.5.1"
+#define CAMERASTREAM_VERSION "0.5.2"
 
 namespace camerastream {
 

@@ -1,8 +1,8 @@
 // CamerastreamOv2640.h - OV2640 SCCB 制御バックエンド
-// Version 0.5.1
+// Version 0.5.2
 // 2MP センサー OV2640 の制御面のみ。映像面 (DVP) はボード側
 // レシーバか FIFO モジュール (ArduChip) の仕事で、ここでは扱わない
-// (README、README 参照)。
+// (docs/FEASIBILITY.md、docs/FIFO_BACKEND.md 参照)。
 //
 // 輸送概念 (Transport): SCCB は I2C 互換で、8bit レジスタアドレス。
 //   bool writeReg8(uint8_t reg, uint8_t value);
@@ -26,7 +26,7 @@
 //       write_reg を直接使うこと。
 // 初期化モード表そのものは opt-in ヘッダ
 // CamerastreamOv2640Modes.h にある (Espressif esp_cam_sensor 由来、
-// Apache-2.0。README 参照)。
+// Apache-2.0。docs/OV2640_INIT_TABLE.md 参照)。
 // 同梱表は DVP 8bit、XCLK 20MHz 入力前提。ArduCAM-Mini モジュール
 // 内蔵 XCLK の周波数は公式資料で未確認のため、実機で前提が崩れる
 // 場合はクロック系エントリ (CLKRC / R_DVP_SP) の差し替えが要る
@@ -51,7 +51,7 @@ struct Ov2640RegEntry {
 // 同梱モード表 (CamerastreamOv2640Modes.h) が実在するモードだけを
 // 列挙する。いずれも DVP 8bit、XCLK 20MHz 入力前提。
 // QVGA (320x240) RGB565 の完成表は出典に無いため同梱せず、
-// RGB565 行統計は 240x240 表で代替する (README)。
+// RGB565 行統計は 240x240 表で代替する (docs/OV2640_INIT_TABLE.md)。
 enum class Ov2640Mode : uint8_t {
     Dvp320x240Jpeg50fps,
     Dvp320x240Yuv422Yuyv25fps,
@@ -143,7 +143,11 @@ public:
     // 不一致なら設定を一切書かず IdentityMismatch で失敗する
     // (begin が書くのはバンク切替の1書き込みだけ。出典ドライバの
     // ov2640_get_sensor_id と同じ手順)。
+    // 再 begin の失敗 (fail 中の呼び出し含む) では begun を落とす。
+    // clear() だけで ID 再照合を迂回できないようにするためで、
+    // 回復は clear() -> begin() 成功が必須。
     bool begin() {
+        begun_ = false;
         if (fail()) return false;
         if (!transport_.writeReg8(kRegBankSel, kBankSensor)) {
             return set_fail(Error::Transport);

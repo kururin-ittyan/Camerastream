@@ -1,7 +1,7 @@
 // Camerastream コア最小スケッチ (Arduino 実コンパイル確認用)
 // 実カメラは使わず、モック行供給で統計処理だけを回す。
 // Nano classic / Uno R3 では実フレームを保持できないため、
-// 行ストリーム + 統計が現実的な処理形になる (FEASIBILITY.md)。
+// 行ストリーム + 統計が現実的な処理形になる (docs/FEASIBILITY.md)。
 // OV5647 モード表もモック SCCB へ適用して書き込み数を表示する
 // (表は AVR では PROGMEM 配置。実センサーへの適用ではない)。
 // ArduChip FIFO バックエンドもモック SPI で1フレーム回す
@@ -9,7 +9,7 @@
 // 確認も兼ねる)。
 // OV2640 モード表もモック SCCB へ適用する (XCLK 20MHz 前提の表。
 // 実センサーへの適用ではない)。
-// Version 0.5.1
+// Version 0.5.2
 // ビルド例 (リポジトリルートから):
 //   arduino-cli compile --fqbn arduino:avr:nano
 //     --library "$PWD" examples/CameraCoreMockNano

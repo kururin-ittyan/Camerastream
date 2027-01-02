@@ -1,12 +1,12 @@
 // CamerastreamArduChipArduinoSpi.h - ArduChip 用 Arduino SPI 輸送
-// Version 0.5.1 (opt-in)
+// Version 0.5.2 (opt-in)
 // CamerastreamArduChip.h の SPI Transport 概念を Arduino SPI で
 // 実装する薄いアダプタ。ArduChip は SPI mode 0 固定、SCLK 最大
 // 8MHz のため、クロック指定は 8MHz で頭打ちにする。
 // SPI バス共有時はトランザクション境界を守り、バースト読み中は
 // 他デバイスへ切り替えない (CS 保持は burstBegin/burstEnd 間)。
 // 実機未確認 (実コンパイルのみ)。配線・レベル変換は
-// README 10節参照。
+// docs/FIFO_BACKEND.md 10節参照。
 #ifndef CAMERASTREAM_ARDUCHIP_ARDUINO_SPI_H
 #define CAMERASTREAM_ARDUCHIP_ARDUINO_SPI_H
 

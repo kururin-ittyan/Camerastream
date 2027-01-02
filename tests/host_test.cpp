@@ -290,6 +290,11 @@ struct ChunkSink {
     }
 };
 
+struct VsyncTraits : ArduChipMini2MpTraits {
+    static const uint8_t kVsyncPolarityMask = 0x03;
+    static const uint8_t kVsyncPolarityValue = 0xFE;  // マスク外は無視
+};
+
 struct NoRewindTraits : ArduChipMini5MpPlusTraits {
     static const bool kRewind = false;
     static const bool kLowPower = false;
@@ -1457,6 +1462,128 @@ int main() {
         uint8_t row_buf[8];  // chunk_len より大きくても可
         CHECK(cam.capture_to(sink, row_buf, sizeof(row_buf)));
         CHECK(capture.last_chunk_bytes() == 2);
+    }
+
+
+    {
+        // Issue #3 回帰: 再 begin 失敗後は clear() だけでは
+        // ID 再照合を迂回できない (OV5647 / OV2640 / ArduChip)
+        MockSccb bus;
+        Ov5647<MockSccb> sensor(bus);
+        CHECK(sensor.begin());
+        CHECK(sensor.set_streaming(true));
+        bus.id_hi = 0x00;  // ID が変わった想定
+        CHECK(!sensor.begin());
+        CHECK(sensor.last_error() == Error::IdentityMismatch);
+        CHECK(!sensor.begun());
+        CHECK(!sensor.streaming());
+        sensor.clear();
+        const int wc = bus.write_count;
+        CHECK(!sensor.write_reg(0x0100, 0x01));
+        CHECK(sensor.last_error() == Error::NotBegun);
+        CHECK(bus.write_count == wc);  // 輸送に触れていない
+        sensor.clear();
+        bus.id_hi = 0x56;
+        CHECK(sensor.begin());  // 再照合を通れば回復
+        CHECK(sensor.write_reg(0x0100, 0x01));
+        // 輸送不良での再 begin 失敗も同じ
+        bus.fail_read = true;
+        CHECK(!sensor.begin());
+        CHECK(sensor.last_error() == Error::Transport);
+        sensor.clear();
+        CHECK(!sensor.set_streaming(true));
+        CHECK(sensor.last_error() == Error::NotBegun);
+        sensor.clear();
+        bus.fail_read = false;
+        CHECK(sensor.begin());
+    }
+    {
+        MockSccb8 bus;
+        Ov2640<MockSccb8> sensor(bus);
+        CHECK(sensor.begin());
+        bus.pid = 0x00;
+        CHECK(!sensor.begin());
+        CHECK(sensor.last_error() == Error::IdentityMismatch);
+        CHECK(!sensor.begun());
+        sensor.clear();
+        const int wc = bus.write_count;
+        CHECK(!sensor.write_reg(0x11, 0x00));
+        CHECK(sensor.last_error() == Error::NotBegun);
+        CHECK(bus.write_count == wc);
+        sensor.clear();
+        bus.pid = 0x26;
+        CHECK(sensor.begin());
+        CHECK(sensor.write_reg(0x11, 0x00));
+        bus.fail_read = true;
+        CHECK(!sensor.begin());
+        CHECK(sensor.last_error() == Error::Transport);
+        sensor.clear();
+        CHECK(!sensor.write_reg(0x11, 0x00));
+        CHECK(sensor.last_error() == Error::NotBegun);
+        sensor.clear();
+        bus.fail_read = false;
+        CHECK(sensor.begin());
+    }
+    {
+        MockArduSpi spi;
+        ArduChip<MockArduSpi> chip(spi);
+        CHECK(chip.begin());
+        CHECK(chip.phase() == ArduChipPhase::Idle);
+        spi.test1_wrong = true;
+        CHECK(!chip.begin());
+        CHECK(chip.last_error() == Error::IdentityMismatch);
+        CHECK(!chip.begun());
+        CHECK(chip.phase() == ArduChipPhase::NotBegun);
+        chip.clear();
+        const int ops = spi.op_count;
+        CHECK(!chip.write_reg(0x03, 0x00));
+        CHECK(chip.last_error() == Error::NotBegun);
+        CHECK(spi.op_count == ops);
+        chip.clear();
+        CHECK(!chip.capture_start(FrameDesc(8, 4, PixelFormat::Gray8)));
+        CHECK(chip.last_error() == Error::NotBegun);
+        chip.clear();
+        spi.test1_wrong = false;
+        CHECK(chip.begin());  // 再確認を通れば回復
+        CHECK(chip.write_reg(0x03, 0x00));
+        // 輸送不良での再 begin 失敗も同じ
+        spi.fail_write = true;
+        CHECK(!chip.begin());
+        CHECK(chip.last_error() == Error::Transport);
+        CHECK(chip.phase() == ArduChipPhase::NotBegun);
+        chip.clear();
+        CHECK(!chip.capture_start(FrameDesc(8, 4, PixelFormat::Gray8)));
+        CHECK(chip.last_error() == Error::NotBegun);
+        chip.clear();
+        spi.fail_write = false;
+        CHECK(chip.begin());
+    }
+    {
+        // Issue #5 回帰: VSYNC 極性 Traits は begin() で TIM へ
+        // 実際に適用される (既定マスク 0 では触らない)
+        MockArduSpi spi;
+        spi.regs[0x03] = 0x40;  // TIM 既存ビット (低電力) は保持
+        ArduChip<MockArduSpi, VsyncTraits> chip(spi);
+        CHECK(chip.begin());
+        CHECK(spi.regs[0x03] == 0x42);  // 0x40 | (0xFE & 0x03)
+        MockArduSpi spi2;
+        spi2.regs[0x03] = 0x40;
+        ArduChip<MockArduSpi> chip2(spi2);  // 既定 Traits
+        CHECK(chip2.begin());
+        CHECK(spi2.regs[0x03] == 0x40);
+        bool tim_written = false;
+        for (int i = 0; i < spi2.write_count; ++i) {
+            if (spi2.log_reg[i] == 0x03) tim_written = true;
+        }
+        CHECK(!tim_written);
+        // VSYNC 適用の輸送不良では begin 失敗 + NotBegun
+        MockArduSpi spi3;
+        ArduChip<MockArduSpi, VsyncTraits> chip3(spi3);
+        CHECK(chip3.begin());
+        spi3.fail_read = true;  // modify_reg の読みで失敗
+        CHECK(!chip3.begin());
+        CHECK(chip3.last_error() == Error::Transport);
+        CHECK(chip3.phase() == ArduChipPhase::NotBegun);
     }
 
     printf("%d checks, %d failures\n", g_checks, g_failures);
