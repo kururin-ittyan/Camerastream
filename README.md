@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Version **0.5.1**
+Version **0.5.2**
 
 > **実機未検証**: 全構成（Nano/Uno + FIFO モジュール、
 > XIAO ESP32-S3 Sense、ESP32-P4 + OV5647 CSI）とも実機確認は
@@ -56,7 +56,7 @@ SRAM 2KB の Arduino Nano classic / Uno R3 でも
 | `tests/adapter_syntax_test.cpp` | ESP32 アダプタのモック構文確認 |
 | `examples/CameraCoreMockNano/` | Nano 向けコア＋モック例（OV5647 モード表と ArduChip FIFO のモック適用含む） |
 | `examples/CameraEsp32DvpBasic/` | XIAO ESP32-S3 Sense 実ピン配置で `esp_camera_init()` する ESP32 DVP 例（QVGA RGB565） |
-| `examples/CameraEsp32P4CsiOv5647/` | ESP32-P4 + ESP_Video で MIPI CSI-2（OV5647）を受け、ISP RGB565 を行統計する例（CI 対象外） |
+| `examples/CameraEsp32P4CsiOv5647/` | ESP32-P4 + ESP_Video で MIPI CSI-2（OV5647）を受け、ISP RGB565 を行統計する例（公開リポジトリの CI 対象、開発リポジトリの CI では対象外） |
 
 ## API 要点
 
@@ -124,7 +124,9 @@ uint8_t mean = sink.stats.mean();
   読む。状態外操作は sticky fail で、回復は `clear()` →
   `flush()`。モジュール世代差（FIFO 容量・先頭ダミーバイト・
   複数枚/巻き戻し/低電力）は Traits のコンパイル時定数で受け、
-  要実機確認のビットも差し替え可能な定数にしてある。
+  要実機確認のビットも差し替え可能な定数にしてある
+  （VSYNC 極性はマスクを非 0 に差し替えると `begin()` で TIM
+  レジスタへ実際に適用される。既定マスク 0 では触らない）。
   コア接続は `make_arduchip_capture(...)` アダプタ経由で
   `Camera` にそのまま繋がる。
 - ESP32-P4 CSI 経路（`CamerastreamEspVideo.h`、opt-in）では
@@ -139,6 +141,8 @@ uint8_t mean = sink.stats.mean();
   割り切れない場合（最終行パディング省略等で stride を
   推定できない構成）は fb / バッファを返却して
   `begin_frame` が失敗する。stride パディング自体は吸収する。
+  前フレーム保持中に `begin_frame` を呼んだ場合も、前フレームを
+  返却して失敗する（失敗時は解放済み、という契約に統一）。
 - レジスタ表の番兵規約: OV5647 は `reg == 0xeeee` が `value` ms
   の遅延、`reg == 0xffff` が終端。OV2640 は出典どおり
   `reg == 0x00` が `value` ms の遅延で、終端番兵は無く件数管理。
@@ -160,9 +164,12 @@ Wiki に基づく。
 PSRAM の有効化（OPI PSRAM）が必須。フレームバッファは
 `CAMERA_FB_IN_PSRAM` に置く。
 
-## 検証状況（層を分けて、0.5.1 時点）
+## 検証状況（層を分けて、0.5.2 時点）
 
-- ①ホスト: **3372 checks 全通過**（ROI/ダウンサンプル/変換既知値、
+ホスト checks 数は 0.5.2 での実測。②の Flash / RAM 実測値は
+0.5.0 時点のもので、0.5.2 では実コア再測していない。
+
+- ①ホスト: **3430 checks 全通過**（ROI/ダウンサンプル/変換既知値、
   しきい値、ヒストグラム、平均輝度、差分、フレームサイズと
   RAM 判定、OV5647 ID照合・不一致で書き込みなし・standby 遷移、
   状態 sticky、番兵規約、全5モードの書き込み列が
@@ -218,11 +225,14 @@ PSRAM の有効化（OPI PSRAM）が必須。フレームバッファは
   確認ではない。core 4.0.0 の P4 向け prebuilt libs で
   OV5647 ドライバ有効（`CONFIG_CAMERA_OV5647`、既定
   RAW8 800x800 50fps、MIPI CSI デバイス・ISP 有効）も確認済み。
-  P4 例は CI 対象外（ボード定義・PSRAM 設定がボード依存）
+  P4 例は公開リポジトリの CI 対象（開発リポジトリの CI では
+  対象外。ボード定義は esp32p4 汎用 + PSRAM 有効で固定）
 - ③実機: **未実施**（全構成）
 
 CI（`.github/workflows/`）でホストテスト（通常＋サニタイザ）と
-Nano / XIAO ESP32-S3 実コンパイルを回す。
+Nano / XIAO ESP32-S3 実コンパイルを回す。公開リポジトリの CI
+では P4 例の実コンパイルも回す（開発リポジトリの CI では
+対象外）。
 
 ## やらないこと
 
