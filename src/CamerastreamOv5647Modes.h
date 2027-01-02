@@ -1,5 +1,5 @@
 // CamerastreamOv5647Modes.h - OV5647 MIPI CSI-2 モード初期化表 (opt-in)
-// Version 0.5.1
+// Version 0.5.2
 //
 // 本ファイルのレジスタ表と AE target / banding filter 手順は
 // Espressif esp_cam_sensor ドライバ由来で、Apache License 2.0 の
@@ -32,7 +32,7 @@
 //     (banding 計算ではゼロ除算回避のガードを追加)
 //
 // 前提: MIPI CSI-2 2lane、XCLK 24MHz 入力。DVP 用の表は出典に
-// 無いため同梱しない (README 参照)。
+// 無いため同梱しない (docs/OV5647_INIT_TABLE.md 参照)。
 // 実機未検証: 表の正しさは出典ドライバの実績に依るもので、
 // 本ライブラリでの実機確認はまだ行っていない。
 #ifndef CAMERASTREAM_OV5647_MODES_H

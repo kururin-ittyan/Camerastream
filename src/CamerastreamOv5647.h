@@ -1,7 +1,7 @@
 // CamerastreamOv5647.h - OV5647 SCCB 制御バックエンド
-// Version 0.5.1
+// Version 0.5.2
 // 5MP センサー OV5647 の制御面のみ。映像面 (MIPI CSI-2 / DVP) は
-// ボード側レシーバの仕事で、ここでは扱わない (FEASIBILITY.md 参照)。
+// ボード側レシーバの仕事で、ここでは扱わない (docs/FEASIBILITY.md 参照)。
 //
 // 輸送概念 (Transport): SCCB は I2C 互換で、16bit レジスタアドレス。
 //   bool writeReg16(uint16_t reg, uint8_t value);
@@ -17,7 +17,7 @@
 //   reg == kRegEnd (0xffff): 表の終端。以降のエントリは読まない。
 // 初期化モード表そのものは opt-in ヘッダ
 // CamerastreamOv5647Modes.h にある (Espressif esp_cam_sensor 由来、
-// Apache-2.0。README 参照)。DVP / FIFO 用の表は
+// Apache-2.0。docs/OV5647_INIT_TABLE.md 参照)。DVP / FIFO 用の表は
 // 出典が無いため同梱せず、その構成ではユーザー表を apply_table で
 // 適用すること。
 #ifndef CAMERASTREAM_OV5647_H
@@ -147,14 +147,20 @@ public:
     bool fail_with(Error e) { return set_fail(e); }
 
     // チップID照合。不一致なら設定を一切書かず IdentityMismatch。
+    // 再 begin の失敗 (fail 中の呼び出し含む) では begun を落とす。
+    // clear() だけで ID 再照合を迂回して設定を書けないようにする
+    // ためで、回復は clear() -> begin() 成功が必須。
     bool begin() {
-        if (fail()) return false;
+        begun_ = false;
+        if (fail()) { streaming_ = false; return false; }
         uint8_t hi = 0, lo = 0;
         if (!transport_.readReg16(kRegChipIdHigh, hi) ||
             !transport_.readReg16(kRegChipIdLow, lo)) {
+            streaming_ = false;
             return set_fail(Error::Transport);
         }
         if (hi != kChipIdHigh || lo != kChipIdLow) {
+            streaming_ = false;
             return set_fail(Error::IdentityMismatch);
         }
         begun_ = true;

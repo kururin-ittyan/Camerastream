@@ -173,6 +173,53 @@ int main() {
         }
     }
 
+    // Issue #4 回帰: 前フレーム保持中の begin_frame は
+    // 前フレームを解放して失敗する (失敗時は解放済み契約)
+    {
+        camerastream::Esp32DvpCapture cap;
+        camerastream::FrameDesc d;
+        g_fb.buf = g_pixels; g_fb.len = 16; g_fb.width = 4;
+        g_fb.height = 2; g_fb.format = PIXFORMAT_RGB565;
+        if (!cap.begin_frame(d)) {
+            printf("dvp hold begin failed\n"); return 1;
+        }
+        const int rc = g_return_count;
+        if (cap.begin_frame(d) || g_return_count != rc + 1) {
+            printf("dvp held frame not released on failure\n");
+            return 1;
+        }
+        uint8_t row[8];
+        if (cap.read_row(0, row, sizeof(row))) {
+            printf("dvp read after release accepted\n"); return 1;
+        }
+        if (!cap.begin_frame(d)) {  // 再試行で次フレームが取れる
+            printf("dvp re-begin failed\n"); return 1;
+        }
+        cap.end_frame();
+    }
+    {
+        camerastream::FrameDesc d;
+        dev.set_mock_frame(v_pixels, sizeof(v_pixels), 4, 2,
+                           ESP_VIDEO_FORMAT_RGB565);
+        if (!vcapture.begin_frame(d)) {
+            printf("esp_video hold begin failed\n"); return 1;
+        }
+        const int ec = dev.end_count();
+        if (vcapture.begin_frame(d) || dev.end_count() != ec + 1) {
+            printf("esp_video held frame not released on failure\n");
+            return 1;
+        }
+        uint8_t row[8];
+        if (vcapture.read_row(0, row, sizeof(row))) {
+            printf("esp_video read after release accepted\n");
+            return 1;
+        }
+        if (!vcapture.begin_frame(d)) {
+            printf("esp_video re-begin failed\n"); return 1;
+        }
+        vcapture.end_frame();
+    }
+
     printf("adapter syntax test ok\n");
     return 0;
 }
